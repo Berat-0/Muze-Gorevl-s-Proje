@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Müze Görevlisi — Pixel Art Güvenlik Oyunu</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231b182e'/%3E%3Crect x='2' y='2' width='12' height='12' fill='%23f5d26b'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%233f4b78'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23f5d26b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <main id="app">
+    <!-- Oyun Ekranı Çerçevesi (320x180 tam sayı katlarıyla ölçeklenir) -->
+    <div id="stage-wrapper">
+      <canvas id="game-canvas" width="320" height="180" role="img" aria-label="Müze Görevlisi Oyun Alanı"></canvas>
+
+      <!-- YÜKSEK ÇÖZÜNÜRLÜKLÜ KONUŞMA BALONU & METİN KATMANI (Bulanıklığı önler) -->
+      <div id="speech-overlay" class="speech-overlay" aria-hidden="true"></div>
+
+      <!-- 1. BAŞLIK EKRANI -->
+      <section id="screen-title" class="screen overlay active" aria-label="Başlık Ekranı">
+        <canvas id="title-bg-canvas" width="320" height="180" aria-hidden="true"></canvas>
+        <div class="title-content">
+          <div class="pixel-badge">★ GECE &amp; GÜNDÜZ GÜVENLİK ★</div>
+          <h1 class="pixel-logo">
+            <span class="logo-top">MÜZE</span>
+            <span class="logo-bottom">GÖREVLİSİ</span>
+          </h1>
+          <p class="subtitle">Eserleri Koru • Hırsızları Yakala</p>
+
+          <div id="title-actions" class="button-group">
+            <button id="btn-slots" class="pixel-btn primary" type="button">KAYITLAR</button>
+          </div>
+
+          <div id="title-profile-info" class="profile-chip hidden"></div>
+          <div id="title-highscore" class="highscore-chip">EN YÜKSEK SKOR: 0</div>
+        </div>
+        <button id="btn-mute-title" class="pixel-icon-btn mute-btn" type="button" title="Sesi Aç/Kapat"
+          aria-label="Sesi Aç veya Kapat">🔊</button>
+      </section>
+
+      <!-- 1B. KAYIT SLOTLARI EKRANI (SABİT 5 SLOT) -->
+      <section id="screen-slots" class="screen overlay" aria-label="Kayıt Slotları">
+        <div class="pixel-panel slots-panel">
+          <h2 class="panel-title">KAYITLAR (5 SLOT)</h2>
+          <div id="slots-full-banner" class="slots-full-banner hidden">
+            Tüm slotlar dolu, yeni oyun için bir kaydı sil!
+          </div>
+          <div id="slots-grid" class="slots-grid">
+            <!-- JS tarafından 5 sabit kayıt slotu kartı doldurulur -->
+          </div>
+          <div class="slots-footer">
+            <button id="btn-slots-back" class="pixel-btn secondary" type="button">ANA MENÜ</button>
+          </div>
+        </div>
+
+        <!-- Silme Onay Penceresi -->
+        <div id="modal-confirm-delete" class="confirm-modal hidden" role="dialog" aria-modal="true"
+          aria-labelledby="confirm-delete-text">
+          <div class="pixel-panel confirm-panel">
+            <h3 class="panel-title">KAYIT SİLİNSİN Mİ?</h3>
+            <p id="confirm-delete-text" class="confirm-text">Bu kayıt silinecek, emin misin?</p>
+            <div class="confirm-actions">
+              <button id="btn-confirm-cancel" class="pixel-btn secondary" type="button">İPTAL</button>
+              <button id="btn-confirm-yes" class="pixel-btn danger" type="button">EVET, SİL</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. KAYIT OL EKRANI -->
+      <section id="screen-register" class="screen overlay" aria-label="Kayıt Ekranı">
+        <div class="pixel-panel register-panel">
+          <h2 id="register-title" class="panel-title">GÖREVLİ KAYDI</h2>
+
+          <div class="form-row">
+            <label for="input-player-name" class="field-label">GÖREVLİ İSMİ (MAX 12)</label>
+            <input id="input-player-name" class="pixel-input" type="text" maxlength="12" autocomplete="off"
+              spellcheck="false" placeholder="ADINIZI YAZIN...">
+            <span id="name-counter" class="char-counter">0/12</span>
+          </div>
+
+          <div class="form-row">
+            <span class="field-label">KARAKTER SEÇ (6 GÖREVLİ)</span>
+            <div id="character-grid" class="character-grid" role="radiogroup" aria-label="Karakter Seçimi">
+              <!-- JS tarafından 6 pixel karakter kartı doldurulur -->
+            </div>
+          </div>
+
+          <div class="register-footer">
+            <button id="btn-back-title" class="pixel-btn secondary" type="button">GERİ</button>
+            <button id="btn-play-game" class="pixel-btn primary" type="button" disabled>OYUNA BAŞLA</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. OYUN İÇİ HUD -->
+      <div id="game-hud" class="hud hidden" aria-live="polite">
+        <div class="hud-top">
+          <div class="hud-cluster left">
+            <div class="hud-pill" id="hud-day">GÜN 1</div>
+            <div class="hud-pill phase-day" id="hud-clock">☀ 09:00</div>
+            <div class="hud-pill" id="hud-score">SKOR: 0</div>
+          </div>
+
+          <div class="hud-cluster right">
+            <div class="hud-bar-wrap" title="Müze Güvenliği">
+              <span class="hud-label">GÜVENLİK</span>
+              <div class="pixel-bar">
+                <div id="hud-security-fill" class="pixel-bar-fill" style="width: 100%"></div>
+              </div>
+              <span id="hud-security-text" class="hud-val">100%</span>
+            </div>
+
+            <div class="hud-pill" id="hud-warnings" title="Kalan Yanlış Uyarı Hakkı">UYARI: ❤❤❤</div>
+
+            <div class="hud-pill hud-kits-pill" id="hud-kits-wrap" title="Tamir Kiti (Başlangıç 3, Maks 5)">
+              <canvas id="hud-kit-icon" class="hud-kit-icon" width="9" height="9" aria-hidden="true"></canvas>
+              <span id="hud-kits">3/5</span>
+            </div>
+
+            <div id="hud-battery-wrap" class="hud-bar-wrap hidden" title="Normal Fener Pili">
+              <span class="hud-label">PİL</span>
+              <div class="pixel-bar small">
+                <div id="hud-battery-fill" class="pixel-bar-fill battery" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <div id="hud-spirit-wrap" class="hud-bar-wrap spirit-wrap hidden" title="Aktif Fener (Q/Tab) ve Özel Ruh Feneri Enerjisi">
+              <span id="hud-light-mode" class="hud-label spirit-mode">☀ FENER</span>
+              <div class="pixel-bar small">
+                <div id="hud-spirit-fill" class="pixel-bar-fill spirit" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <button id="btn-mute-hud" class="pixel-icon-btn small" type="button" title="Sesi Aç/Kapat"
+              aria-label="Sesi Aç veya Kapat">🔊</button>
+            <button id="btn-touch-toggle" class="pixel-icon-btn small" type="button"
+              title="Dokunmatik Kontrolleri Göster/Gizle" aria-label="Dokunmatik Kontroller">🎮</button>
+            <button id="btn-pause-hud" class="pixel-icon-btn small pause-btn" type="button" title="Duraklat (ESC / P)"
+              aria-label="Oyunu Duraklat">||</button>
+          </div>
+        </div>
+
+        <!-- Alt ipucu / faz şeridi -->
+        <div id="hud-hint" class="hud-hint hidden"></div>
+      </div>
+
+      <!-- 3B. PAUSE (DURAKLATMA) MENÜSÜ -->
+      <section id="screen-pause" class="screen overlay" aria-label="Duraklatma Menüsü">
+        <div class="pixel-panel pause-panel">
+          <h2 class="panel-title">OYUN DURAKLATILDI</h2>
+          <p id="pause-slot-info" class="pause-slot-info">SLOT 1</p>
+          <div class="pause-actions">
+            <button id="btn-pause-resume" class="pixel-btn success" type="button">DEVAM ET</button>
+            <button id="btn-pause-audio" class="pixel-btn secondary" type="button">AYARLAR • SES: AÇIK</button>
+            <button id="btn-pause-save-menu" class="pixel-btn primary" type="button">KAYDET VE ANA MENÜYE DÖN</button>
+          </div>
+          <p class="pause-hint">Devam etmek için ESC veya P tuşuna bas</p>
+        </div>
+      </section>
+
+      <!-- 3C. ÖZEL OLAY UYARI EKRANI (OKUL GEZİSİ / UZAYLI ALARMI) -->
+      <section id="screen-event" class="screen overlay" role="dialog" aria-modal="true" aria-labelledby="event-title">
+        <div id="event-panel" class="pixel-panel event-panel">
+          <h2 id="event-title" class="panel-title">OKUL GEZİSİ GÜNÜ!</h2>
+          <canvas id="event-art-canvas" class="event-art-canvas" width="96" height="32" aria-hidden="true"></canvas>
+          <p id="event-desc" class="event-desc">Bugün çocuklar geliyor: daha hareketli, daha dikkatsiz!</p>
+          <div class="event-actions">
+            <button id="btn-event-start" class="pixel-btn primary" type="button">BAŞLA</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MOBİL DOKUNMATİK KONTROLLER -->
+      <div id="touch-controls" class="touch-controls hidden" role="group" aria-label="Dokunmatik Kontroller">
+        <div id="joystick-zone" class="joystick-zone">
+          <div class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="touch-actions">
+          <button id="btn-touch-switch" class="touch-btn spirit-btn hidden" type="button">RUH<br><span>(Q)</span></button>
+          <button id="btn-touch-light" class="touch-btn secondary hidden" type="button">FENER</button>
+          <button id="btn-touch-action" class="touch-btn primary" type="button">UYAR<br><span>(E)</span></button>
+        </div>
+      </div>
+
+      <!-- 4. GÜN SONU / OYUN SONU EKRANI -->
+      <section id="screen-summary" class="screen overlay" aria-label="Gün Sonu Özeti">
+        <div class="pixel-panel summary-panel">
+          <h2 id="summary-title" class="panel-title">GÜN 1 TAMAMLANDI!</h2>
+          <p id="summary-subtitle" class="summary-subtitle">Harika nöbet çıkardın!</p>
+
+          <div class="stats-grid">
+            <div class="stat-row stat-row-wide">
+              <span>GECE TÜRÜ</span>
+              <strong id="stat-night-type">Normal Gece</strong>
+            </div>
+            <div class="stat-row">
+              <span>TOPLAM SKOR</span>
+              <strong id="stat-score">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>EN YÜKSEK SKOR</span>
+              <strong id="stat-highscore">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>DOĞRU UYARI</span>
+              <strong id="stat-correct-warnings" class="good">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>YANLIŞ UYARI</span>
+              <strong id="stat-wrong-warnings" class="bad">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>YAKALANAN HIRSIZ</span>
+              <strong id="stat-thieves-caught" class="good">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>YAKALANAN UZAYLI</span>
+              <strong id="stat-aliens-caught" class="good">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>KOVULAN HAYALET</span>
+              <strong id="stat-ghosts-banished" class="good">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>TEMİZLENEN DÖKÜNTÜ</span>
+              <strong id="stat-spills-cleaned" class="good">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>TAMİR EDİLEN ESER</span>
+              <strong id="stat-repaired" class="good">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>HASAR GÖREN ESER</span>
+              <strong id="stat-damaged" class="warn">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>ÇALINAN ESER</span>
+              <strong id="stat-stolen" class="bad">0</strong>
+            </div>
+          </div>
+
+          <!-- GÜN SONU RESTORASYON BONUSU -->
+          <div id="restoration-box" class="restoration-box hidden">
+            <div class="restoration-header">
+              <span class="restoration-title">TOPLU RESTORASYON (+10 DAYANIKLILIK)</span>
+              <span id="restoration-meta" class="restoration-meta">SKOR: 0 • HAK: 2/2</span>
+            </div>
+            <div id="restoration-list" class="restoration-list">
+              <!-- JS tarafından eser dayanıklılık çubukları doldurulur -->
+            </div>
+            <div class="restoration-actions">
+              <button id="btn-restore-all" class="pixel-btn primary mini" type="button">RESTORE ET (-50 PUAN)</button>
+            </div>
+          </div>
+
+          <div class="summary-actions">
+            <button id="btn-next-day" class="pixel-btn success" type="button">SONRAKİ GÜN (GEÇ)</button>
+            <button id="btn-retry" class="pixel-btn primary hidden" type="button">TEKRAR DENE</button>
+            <button id="btn-summary-menu" class="pixel-btn secondary" type="button">ANA MENÜ</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
