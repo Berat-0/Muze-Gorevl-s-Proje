@@ -41,6 +41,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background-color: var(--bg-void);
   color: var(--parchment);
   font-family: var(--font-pixel);
@@ -50,10 +51,12 @@ body {
 #app {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--bg-void);
+  overflow: hidden;
 }
 
 /* Oyun sahnesi — JS tarafından 320x180'in tam sayı katlarına boyutlandırılır */
@@ -472,7 +475,17 @@ body {
   justify-content: space-between;
   align-items: flex-start;
   gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.hud-stats-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 4px 6px;
 }
 
 .hud-cluster {
@@ -481,6 +494,12 @@ body {
   gap: 5px;
   flex-wrap: wrap;
   pointer-events: auto;
+}
+
+.hud-sys-btns {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
 }
 
 .hud-pill {
@@ -566,6 +585,11 @@ body {
   max-width: 90%;
   line-height: 1.5;
   box-shadow: 0 3px 0 var(--bg-void);
+}
+
+.hud.touch-active .hud-hint {
+  max-width: calc(100% - 224px);
+  margin-bottom: 2px;
 }
 
 /* ==========================================================================
@@ -1259,14 +1283,24 @@ body {
 }
 
 .touch-btn.spirit-btn {
-  background: #1c314d;
-  border-color: var(--cyan);
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  font-size: 7px;
+  background: rgba(28, 49, 77, 0.92);
+  border-color: var(--bg-void);
+  box-shadow: inset 0 3px 0 var(--cyan), 0 4px 0 var(--bg-void);
   color: var(--ice);
 }
 
+.touch-btn.spirit-btn span {
+  font-size: 6px;
+  color: var(--cyan);
+}
+
 .touch-btn.spirit-btn.active {
-  background: #2b5a78;
-  border-color: var(--white);
+  background: rgba(43, 90, 120, 0.96);
+  box-shadow: inset 0 3px 0 var(--white), 0 4px 0 var(--bg-void);
   color: var(--white);
 }
 
@@ -1296,4 +1330,237 @@ body {
 
 .event-actions {
   margin-top: 4px;
+}
+
+/* ==========================================================================
+   10. MOBİL VE KÜÇÜK EKRAN UYUMU (YATAY & DİKEY TELEFONLAR)
+   ========================================================================== */
+@media (max-width: 860px), (max-height: 500px) {
+  .hud {
+    padding: 4px 5px;
+  }
+
+  .hud-top {
+    gap: 4px;
+  }
+
+  .hud-stats-area {
+    gap: 3px 4px;
+    justify-content: flex-start;
+  }
+
+  .hud-cluster {
+    gap: 3px;
+  }
+
+  .hud-pill {
+    font-size: 6px;
+    padding: 3px 5px;
+    border-width: 1px;
+  }
+
+  .hud-bar-wrap {
+    padding: 2px 4px;
+    gap: 3px;
+    border-width: 1px;
+  }
+
+  .hud-label,
+  .hud-val {
+    font-size: 6px;
+  }
+
+  .hud-kit-icon {
+    width: 10px;
+    height: 10px;
+  }
+
+  .pixel-bar {
+    width: 38px;
+    height: 8px;
+    border-width: 1px;
+  }
+
+  .pixel-bar.small {
+    width: 28px;
+  }
+
+  .pixel-icon-btn.small {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+    border-width: 2px;
+  }
+
+  .hud-hint {
+    font-size: 6px;
+    padding: 4px 7px;
+    line-height: 1.4;
+    border-width: 1px;
+  }
+
+  .hud.touch-active .hud-hint {
+    max-width: calc(100% - 176px);
+  }
+
+  /* Yatay telefonda dokunmatik kontroller haritayı kapatmasın */
+  .joystick-zone {
+    left: 6px;
+    bottom: 6px;
+    width: 88px;
+    height: 88px;
+  }
+
+  .joystick-base {
+    width: 74px;
+    height: 74px;
+  }
+
+  .joystick-knob {
+    width: 30px;
+    height: 30px;
+  }
+
+  .touch-actions {
+    right: 6px;
+    bottom: 6px;
+    gap: 6px;
+  }
+
+  .touch-btn.primary {
+    width: 58px;
+    height: 58px;
+    font-size: 7px;
+  }
+
+  .touch-btn.primary span {
+    font-size: 6px;
+  }
+
+  .touch-btn.secondary,
+  .touch-btn.spirit-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 6px;
+  }
+
+  /* Mobilde tüm menü overlay'leri tam ekran & kaydırılabilir olsun (butonlar kesilmez) */
+  .screen.overlay {
+    position: fixed;
+    inset: 0;
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+
+  .pixel-panel {
+    max-height: calc(100dvh - 18px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px;
+    touch-action: pan-y;
+  }
+
+  .summary-panel,
+  .register-panel,
+  .slots-panel,
+  .pause-panel,
+  .event-panel {
+    gap: 8px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px 10px;
+    padding: 6px 8px;
+  }
+
+  .stat-row {
+    font-size: 7px;
+    padding-bottom: 3px;
+  }
+
+  .pixel-btn {
+    font-size: 8px;
+    padding: 8px 12px;
+  }
+
+  .speech-bubble {
+    font-size: 7px;
+    padding: 4px 6px;
+    max-width: 165px;
+  }
+}
+
+@media (max-width: 520px) {
+  .hud-sec-label {
+    display: none;
+  }
+}
+
+/* Dikey (Portrait) Telefon: 16:9 oyun üstte, dokunmatik kontroller alttaki siyah alanda (0 çakışma!) */
+@media (max-width: 640px) and (orientation: portrait) {
+  #app {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+
+  #stage-wrapper {
+    box-shadow: 0 0 0 2px var(--bg-panel-mid), 0 8px 24px rgba(0, 0, 0, 0.7);
+  }
+
+  .touch-controls {
+    position: fixed;
+    inset: 0;
+  }
+
+  .joystick-zone {
+    left: max(16px, env(safe-area-inset-left));
+    bottom: max(28px, env(safe-area-inset-bottom));
+    width: 120px;
+    height: 120px;
+  }
+
+  .joystick-base {
+    width: 100px;
+    height: 100px;
+  }
+
+  .joystick-knob {
+    width: 42px;
+    height: 42px;
+  }
+
+  .touch-actions {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(32px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+
+  .touch-btn.primary {
+    width: 76px;
+    height: 76px;
+    font-size: 9px;
+  }
+
+  .touch-btn.secondary,
+  .touch-btn.spirit-btn {
+    width: 56px;
+    height: 56px;
+    font-size: 7px;
+  }
+
+  /* Kontroller oyun alanının altında olduğu için alt ipucu çakışmaz */
+  .hud.touch-active .hud-hint {
+    max-width: 94%;
+  }
+
+  .character-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
 }

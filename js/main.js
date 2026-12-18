@@ -22,6 +22,7 @@ import {
 const stageWrapper = document.getElementById('stage-wrapper');
 const gameCanvas = document.getElementById('game-canvas');
 const speechOverlay = document.getElementById('speech-overlay');
+const gameHud = document.getElementById('game-hud');
 const touchControls = document.getElementById('touch-controls');
 const joystickZone = document.getElementById('joystick-zone');
 const joystickKnob = document.getElementById('joystick-knob');
@@ -44,19 +45,24 @@ let activeSlotNum = null;
 let touchManualOverride = null;
 
 /**
- * 320x180 dahili çözünürlüğü pencereye sığan en büyük TAM SAYI katıyla (1x, 2x, 3x, 4x...) büyütür.
- * Kesirli ölçek asla kullanılmaz; kalan alan siyah bırakılır.
+ * Masaüstünde 320x180'in en büyük TAM SAYI katıyla (3x, 4x...) büyütür;
+ * mobil/küçük ekranlarda (<960x540) 16:9 oranını koruyarak ekranı verimli doldurur.
  */
 function resizeStage() {
-  const vw = Math.max(VIEW_W, window.innerWidth);
-  const vh = Math.max(VIEW_H, window.innerHeight);
+  const vw = Math.max(VIEW_W, Math.floor(window.visualViewport ? window.visualViewport.width : window.innerWidth));
+  const vh = Math.max(VIEW_H, Math.floor(window.visualViewport ? window.visualViewport.height : window.innerHeight));
 
-  const scaleX = Math.floor(vw / VIEW_W);
-  const scaleY = Math.floor(vh / VIEW_H);
-  const intScale = Math.max(1, Math.min(scaleX, scaleY));
-
-  stageWrapper.style.width = `${VIEW_W * intScale}px`;
-  stageWrapper.style.height = `${VIEW_H * intScale}px`;
+  if (vw >= VIEW_W * 3 && vh >= VIEW_H * 3) {
+    const scaleX = Math.floor(vw / VIEW_W);
+    const scaleY = Math.floor(vh / VIEW_H);
+    const intScale = Math.max(1, Math.min(scaleX, scaleY));
+    stageWrapper.style.width = `${VIEW_W * intScale}px`;
+    stageWrapper.style.height = `${VIEW_H * intScale}px`;
+  } else {
+    const fitScale = Math.min(vw / VIEW_W, vh / VIEW_H);
+    stageWrapper.style.width = `${Math.floor(VIEW_W * fitScale)}px`;
+    stageWrapper.style.height = `${Math.floor(VIEW_H * fitScale)}px`;
+  }
 }
 
 function isTouchDevice() {
@@ -70,10 +76,12 @@ function isTouchDevice() {
 function updateTouchControlsVisibility(inGame) {
   if (!inGame) {
     touchControls.classList.add('hidden');
+    if (gameHud) gameHud.classList.remove('touch-active');
     return;
   }
   const shouldShow = touchManualOverride !== null ? touchManualOverride : isTouchDevice();
   touchControls.classList.toggle('hidden', !shouldShow);
+  if (gameHud) gameHud.classList.toggle('touch-active', shouldShow);
 }
 
 function updateMuteButtons() {
@@ -336,53 +344,83 @@ window.addEventListener('blur', () => {
   game.setJoystick(0, 0);
 });
 
-// Fare ile fener yönlendirme ve tıklama/basılı tutma ile uyar/temizle/yakala
-gameCanvas.addEventListener('mousemove', (e) => {
+// Fare ile fener yönlendirme + sol tık aksiyon; dokunmatikte gece fener yönlendirme (yanlış uyarı tetiklemez!)
+let aimPointerId = null;
+let mouseActionDown = false;
+
+function clientToCanvasPos(clientX, clientY) {
+  const rect = gameCanvas.getBoundingClientRect();
+  return {
+    cx: ((clientX - rect.left) / Math.max(1, rect.width)) * VIEW_W,
+    cy: ((clientY - rect.top) / Math.max(1, rect.height)) * VIEW_H,
+  };
+}
+
+gameCanvas.addEventListener('pointermove', (e) => {
   if (!game.running || game.paused) return;
-  const rect = gameCanvas.getBoundingClientRect();
-  const cx = ((e.clientX - rect.left) / rect.width) * VIEW_W;
-  const cy = ((e.clientY - rect.top) / rect.height) * VIEW_H;
-  game.setMouseCanvasPos(cx, cy);
-});
-
-gameCanvas.addEventListener('mousedown', (e) => {
-  if (!game.running || game.paused || e.button !== 0) return;
-  audio.unlock();
-  const rect = gameCanvas.getBoundingClientRect();
-  const cx = ((e.clientX - rect.left) / rect.width) * VIEW_W;
-  const cy = ((e.clientY - rect.top) / rect.height) * VIEW_H;
-  game.setMouseCanvasPos(cx, cy);
-  game.setActionHeld(true);
-  game.triggerAction();
-});
-
-window.addEventListener('mouseup', () => {
-  if (!game.keys.has('KeyE') && !game.keys.has('Space')) {
-    game.setActionHeld(false);
+  if (e.pointerType === 'mouse' || aimPointerId === e.pointerId) {
+    const { cx, cy } = clientToCanvasPos(e.clientX, e.clientY);
+    game.setMouseCanvasPos(cx, cy);
   }
 });
+
+gameCanvas.addEventListener('pointerdown', (e) => {
+  if (!game.running || game.paused) return;
+  audio.unlock();
+  const { cx, cy } = clientToCanvasPos(e.clientX, e.clientY);
+
+  if (e.pointerType === 'mouse') {
+    if (e.button !== 0) return;
+    game.setMouseCanvasPos(cx, cy);
+    mouseActionDown = true;
+    game.setActionHeld(true);
+    game.triggerAction();
+  } else {
+    // Dokunmatik: gece fazında ekrana dokunup sürükleyerek fener/ruh feneri yönünü çevir
+    e.preventDefault();
+    if (game.phase === 'NIGHT') {
+      aimPointerId = e.pointerId;
+      try { gameCanvas.setPointerCapture(e.pointerId); } catch { /* yoksay */ }
+      game.setMouseCanvasPos(cx, cy);
+    }
+  }
+});
+
+const releaseCanvasPointer = (e) => {
+  if (aimPointerId === e.pointerId) {
+    aimPointerId = null;
+  }
+  if (e.pointerType === 'mouse' && mouseActionDown) {
+    mouseActionDown = false;
+    if (!game.keys.has('KeyE') && !game.keys.has('Space')) {
+      game.setActionHeld(false);
+    }
+  }
+};
+window.addEventListener('pointerup', releaseCanvasPointer);
+window.addEventListener('pointercancel', releaseCanvasPointer);
 
 // =========================================================================
 // SANAL DOKUNMATİK JOYSTICK VE BASILI TUTMA DESTEKLİ AKSİYON BUTONLARI
 // =========================================================================
 let joyPointerId = null;
-const MAX_JOY_DIST = 30;
 
 function updateJoystickFromPoint(clientX, clientY) {
   const rect = joystickZone.getBoundingClientRect();
+  const maxJoyDist = Math.max(24, Math.min(36, rect.width * 0.3));
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
   let dx = clientX - centerX;
   let dy = clientY - centerY;
   const dist = Math.hypot(dx, dy);
 
-  if (dist > MAX_JOY_DIST) {
-    dx = (dx / dist) * MAX_JOY_DIST;
-    dy = (dy / dist) * MAX_JOY_DIST;
+  if (dist > maxJoyDist) {
+    dx = (dx / dist) * maxJoyDist;
+    dy = (dy / dist) * maxJoyDist;
   }
 
   joystickKnob.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
-  game.setJoystick(dx / MAX_JOY_DIST, dy / MAX_JOY_DIST);
+  game.setJoystick(dx / maxJoyDist, dy / maxJoyDist);
 }
 
 function resetJoystick() {
@@ -396,7 +434,7 @@ joystickZone.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   audio.unlock();
   joyPointerId = e.pointerId;
-  joystickZone.setPointerCapture(e.pointerId);
+  try { joystickZone.setPointerCapture(e.pointerId); } catch { /* yoksay */ }
   updateJoystickFromPoint(e.clientX, e.clientY);
 });
 
@@ -416,21 +454,25 @@ joystickZone.addEventListener('pointercancel', (e) => {
   resetJoystick();
 });
 
-// Mobil aksiyon butonu: dokununca uyar/yakala, basılı tutunca döküntü temizle!
+// Mobil aksiyon butonu: pointer capture ile parmak hafif kaysa bile tamir/temizlik kesilmez!
+let actionPointerId = null;
 btnTouchAction.addEventListener('pointerdown', (e) => {
   if (game.paused) return;
   e.preventDefault();
   audio.unlock();
+  actionPointerId = e.pointerId;
+  try { btnTouchAction.setPointerCapture(e.pointerId); } catch { /* yoksay */ }
   game.setActionHeld(true);
   game.triggerAction();
 });
 
-const releaseTouchAction = () => {
+const releaseTouchAction = (e) => {
+  if (actionPointerId !== null && e.pointerId !== actionPointerId) return;
+  actionPointerId = null;
   game.setActionHeld(false);
 };
 btnTouchAction.addEventListener('pointerup', releaseTouchAction);
 btnTouchAction.addEventListener('pointercancel', releaseTouchAction);
-btnTouchAction.addEventListener('pointerleave', releaseTouchAction);
 
 btnTouchLight.addEventListener('pointerdown', (e) => {
   if (game.paused) return;
@@ -452,6 +494,10 @@ if (btnTouchSwitch) {
 // FONT YÜKLENDİKTEN SONRA BAŞLATMA (document.fonts.ready)
 // =========================================================================
 window.addEventListener('resize', resizeStage);
+window.addEventListener('orientationchange', () => setTimeout(resizeStage, 120));
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', resizeStage);
+}
 resizeStage();
 updateMuteButtons();
 

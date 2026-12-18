@@ -101,42 +101,46 @@
       <!-- 3. OYUN İÇİ HUD -->
       <div id="game-hud" class="hud hidden" aria-live="polite">
         <div class="hud-top">
-          <div class="hud-cluster left">
-            <div class="hud-pill" id="hud-day">GÜN 1</div>
-            <div class="hud-pill phase-day" id="hud-clock">☀ 09:00</div>
-            <div class="hud-pill" id="hud-score">SKOR: 0</div>
+          <div class="hud-stats-area">
+            <div class="hud-cluster left">
+              <div class="hud-pill" id="hud-day">GÜN 1</div>
+              <div class="hud-pill phase-day" id="hud-clock">☀ 09:00</div>
+              <div class="hud-pill" id="hud-score">SKOR: 0</div>
+            </div>
+
+            <div class="hud-cluster right">
+              <div class="hud-bar-wrap" title="Müze Güvenliği">
+                <span class="hud-label hud-sec-label">GÜVENLİK</span>
+                <div class="pixel-bar">
+                  <div id="hud-security-fill" class="pixel-bar-fill" style="width: 100%"></div>
+                </div>
+                <span id="hud-security-text" class="hud-val">100%</span>
+              </div>
+
+              <div class="hud-pill" id="hud-warnings" title="Kalan Yanlış Uyarı Hakkı">UYARI: ❤❤❤</div>
+
+              <div class="hud-pill hud-kits-pill" id="hud-kits-wrap" title="Tamir Kiti (Başlangıç 3, Maks 5)">
+                <canvas id="hud-kit-icon" class="hud-kit-icon" width="9" height="9" aria-hidden="true"></canvas>
+                <span id="hud-kits">3/5</span>
+              </div>
+
+              <div id="hud-battery-wrap" class="hud-bar-wrap hidden" title="Normal Fener Pili">
+                <span class="hud-label">PİL</span>
+                <div class="pixel-bar small">
+                  <div id="hud-battery-fill" class="pixel-bar-fill battery" style="width: 100%"></div>
+                </div>
+              </div>
+
+              <div id="hud-spirit-wrap" class="hud-bar-wrap spirit-wrap hidden" title="Aktif Fener (Q/Tab) ve Özel Ruh Feneri Enerjisi">
+                <span id="hud-light-mode" class="hud-label spirit-mode">☀ FENER</span>
+                <div class="pixel-bar small">
+                  <div id="hud-spirit-fill" class="pixel-bar-fill spirit" style="width: 100%"></div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="hud-cluster right">
-            <div class="hud-bar-wrap" title="Müze Güvenliği">
-              <span class="hud-label">GÜVENLİK</span>
-              <div class="pixel-bar">
-                <div id="hud-security-fill" class="pixel-bar-fill" style="width: 100%"></div>
-              </div>
-              <span id="hud-security-text" class="hud-val">100%</span>
-            </div>
-
-            <div class="hud-pill" id="hud-warnings" title="Kalan Yanlış Uyarı Hakkı">UYARI: ❤❤❤</div>
-
-            <div class="hud-pill hud-kits-pill" id="hud-kits-wrap" title="Tamir Kiti (Başlangıç 3, Maks 5)">
-              <canvas id="hud-kit-icon" class="hud-kit-icon" width="9" height="9" aria-hidden="true"></canvas>
-              <span id="hud-kits">3/5</span>
-            </div>
-
-            <div id="hud-battery-wrap" class="hud-bar-wrap hidden" title="Normal Fener Pili">
-              <span class="hud-label">PİL</span>
-              <div class="pixel-bar small">
-                <div id="hud-battery-fill" class="pixel-bar-fill battery" style="width: 100%"></div>
-              </div>
-            </div>
-
-            <div id="hud-spirit-wrap" class="hud-bar-wrap spirit-wrap hidden" title="Aktif Fener (Q/Tab) ve Özel Ruh Feneri Enerjisi">
-              <span id="hud-light-mode" class="hud-label spirit-mode">☀ FENER</span>
-              <div class="pixel-bar small">
-                <div id="hud-spirit-fill" class="pixel-bar-fill spirit" style="width: 100%"></div>
-              </div>
-            </div>
-
+          <div class="hud-cluster hud-sys-btns">
             <button id="btn-mute-hud" class="pixel-icon-btn small" type="button" title="Sesi Aç/Kapat"
               aria-label="Sesi Aç veya Kapat">🔊</button>
             <button id="btn-touch-toggle" class="pixel-icon-btn small" type="button"
